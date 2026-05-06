@@ -7,86 +7,147 @@
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: 'Segoe UI', sans-serif; background: #f5f5f5; padding: 2rem 1rem; color: #333; }
-    .comments-wrapper { max-width: 640px; margin: 0 auto; }
-    h2 { font-size: 1.4rem; font-weight: 600; margin-bottom: 1.5rem; color: #222; }
+    .comments-wrapper { max-width: 680px; margin: 0 auto; }
+
+    /* Back link */
+    .back-link { display: inline-block; margin-bottom: 1.2rem; font-size: 0.88rem; color: #4a90e2; text-decoration: none; }
+    .back-link:hover { text-decoration: underline; }
+
+    /* Header */
+    .header { display: flex; align-items: baseline; gap: 0.7rem; margin-bottom: 1.5rem; }
+    .header h2 { font-size: 1.4rem; font-weight: 600; color: #222; }
+    .comment-count { font-size: 0.9rem; color: #888; }
+
+    /* Form */
     .comment-form { background: #fff; border: 1px solid #ddd; border-radius: 10px; padding: 1.2rem; margin-bottom: 1.5rem; }
-    .comment-form input, .comment-form textarea { width: 100%; border: 1px solid #ddd; border-radius: 6px; padding: 0.6rem 0.8rem; font-size: 0.95rem; font-family: inherit; color: #333; background: #fafafa; margin-bottom: 0.8rem; transition: border-color 0.2s; }
-    .comment-form input:focus, .comment-form textarea:focus { outline: none; border-color: #4a90e2; background: #fff; }
+    .comment-form input,
+    .comment-form textarea { width: 100%; border: 1px solid #ddd; border-radius: 6px; padding: 0.6rem 0.8rem; font-size: 0.95rem; font-family: inherit; color: #333; background: #fafafa; margin-bottom: 0.8rem; transition: border-color 0.2s; }
+    .comment-form input:focus,
+    .comment-form textarea:focus { outline: none; border-color: #4a90e2; background: #fff; }
     .comment-form textarea { resize: vertical; min-height: 90px; }
-    .submit-btn { width: 100%; padding: 0.65rem; background: #4a90e2; color: #fff; border: none; border-radius: 6px; font-size: 0.95rem; font-weight: 500; cursor: pointer; }
+    .submit-btn { width: 100%; padding: 0.65rem; background: #4a90e2; color: #fff; border: none; border-radius: 6px; font-size: 0.95rem; font-weight: 500; cursor: pointer; transition: background 0.2s; }
     .submit-btn:hover { background: #357abd; }
     .submit-btn:disabled { background: #aac8f0; cursor: not-allowed; }
+
+    /* Reply banner */
+    .reply-banner { display: none; background: #eef4fd; border: 1px solid #c5d8f7; border-radius: 6px; padding: 0.5rem 0.8rem; margin-bottom: 0.8rem; font-size: 0.85rem; color: #357abd; align-items: center; justify-content: space-between; }
+    .reply-banner.active { display: flex; }
+    .cancel-reply { background: none; border: none; color: #888; cursor: pointer; font-size: 0.85rem; }
+    .cancel-reply:hover { color: #c0392b; }
+
+    /* Messages */
     .msg { font-size: 0.88rem; padding: 0.5rem 0.8rem; border-radius: 6px; margin-bottom: 0.8rem; display: none; }
     .msg.success { background: #e6f4ea; color: #2d7a3a; border: 1px solid #b6dfc0; }
     .msg.error   { background: #fdecea; color: #c0392b; border: 1px solid #f5b7b1; }
+
+    /* Comment list */
     .comments-list { display: flex; flex-direction: column; gap: 0.9rem; }
     .comment-card { background: #fff; border: 1px solid #ddd; border-radius: 10px; padding: 1rem 1.2rem; }
+    .comment-card.reply-card { margin-left: 2.5rem; border-left: 3px solid #c5d8f7; border-radius: 0 10px 10px 0; }
     .comment-header { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.5rem; }
     .avatar { width: 34px; height: 34px; border-radius: 50%; background: #4a90e2; color: #fff; font-size: 0.85rem; font-weight: 600; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .avatar.small { width: 26px; height: 26px; font-size: 0.75rem; background: #7db3e8; }
     .comment-name { font-size: 0.9rem; font-weight: 600; color: #222; }
     .comment-time { font-size: 0.78rem; color: #999; }
-    .comment-body { font-size: 0.92rem; line-height: 1.6; color: #444; white-space: pre-wrap; word-break: break-word; }
+    .comment-body { font-size: 0.92rem; line-height: 1.6; color: #444; white-space: pre-wrap; word-break: break-word; margin-bottom: 0.6rem; }
+    .comment-actions { display: flex; align-items: center; gap: 1rem; }
+    .like-btn { background: none; border: none; cursor: pointer; font-size: 0.82rem; color: #999; display: flex; align-items: center; gap: 0.3rem; padding: 0; transition: color 0.15s; }
+    .like-btn:hover { color: #e74c3c; }
+    .like-btn.liked { color: #e74c3c; }
+    .like-btn svg { width: 14px; height: 14px; fill: currentColor; }
+    .reply-btn { background: none; border: none; cursor: pointer; font-size: 0.82rem; color: #999; padding: 0; transition: color 0.15s; }
+    .reply-btn:hover { color: #4a90e2; }
+    .replies-container { margin-top: 0.8rem; display: flex; flex-direction: column; gap: 0.6rem; }
+
+    /* Pagination */
+    .pagination { display: flex; justify-content: center; align-items: center; gap: 0.4rem; margin-top: 1.5rem; flex-wrap: wrap; }
+    .page-btn { background: #fff; border: 1px solid #ddd; border-radius: 6px; padding: 0.4rem 0.75rem; font-size: 0.88rem; cursor: pointer; color: #555; transition: all 0.15s; min-width: 36px; }
+    .page-btn:hover { border-color: #4a90e2; color: #4a90e2; }
+    .page-btn.active { background: #4a90e2; border-color: #4a90e2; color: #fff; font-weight: 600; cursor: default; }
+    .page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .page-ellipsis { color: #aaa; font-size: 0.88rem; padding: 0 0.2rem; }
+
     .loading-text, .empty-text { text-align: center; color: #aaa; font-size: 0.9rem; padding: 1.5rem; }
   </style>
 </head>
 <body>
 <div class="comments-wrapper">
-  <h2>💬 Comments</h2>
+
+  <a class="back-link" href="https://mochi-zhou.neocities.org/index.html">← Return to Home</a>
+
+  <div class="header">
+    <h2>💬 Comments</h2>
+    <span class="comment-count" id="commentCount"></span>
+  </div>
+
   <div class="comment-form">
     <div id="msg" class="msg"></div>
+    <div class="reply-banner" id="replyBanner">
+      <span id="replyBannerText">Replying to …</span>
+      <button class="cancel-reply" onclick="cancelReply()">✕ Cancel</button>
+    </div>
     <input type="text" id="nameInput" placeholder="Your name (required)" maxlength="30">
     <textarea id="contentInput" placeholder="Write a comment… (required)" maxlength="500"></textarea>
     <button class="submit-btn" id="submitBtn">Post Comment</button>
   </div>
+
   <div class="comments-list" id="commentsList">
     <p class="loading-text">Loading…</p>
   </div>
+
+  <div class="pagination" id="pagination"></div>
+
 </div>
 
 <script>
-  // ─── CONFIG ───────────────────────────────────────────────────────────────
-  // Your Realtime Database REST base URL (no SDK needed)
   var DB_URL = "https://gen-lang-client-0062073629-default-rtdb.asia-southeast1.firebasedatabase.app";
+  var PER_PAGE = 10;
 
-  // ─── LOAD COMMENTS ────────────────────────────────────────────────────────
+  var replyingTo  = null;
+  var likedSet    = JSON.parse(localStorage.getItem("likedComments") || "{}");
+  var allTopLevel = []; // sorted newest-first
+  var repliesMap  = {};
+  var currentPage = 1;
+
+  // Restore saved name
+  var savedName = localStorage.getItem("commenterName") || "";
+  if (savedName) document.getElementById("nameInput").value = savedName;
+
+  // ── Load all comments from DB ──────────────────────────────────────────
   function loadComments() {
-    fetch(DB_URL + "/comments.json?orderBy=%22createdAt%22&limitToLast=50")
-      .then(function(res) {
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        return res.json();
-      })
+    fetch(DB_URL + "/comments.json?orderBy=%22createdAt%22&limitToLast=500")
+      .then(function(r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
       .then(function(data) {
-        var list = document.getElementById("commentsList");
+        allTopLevel = [];
+        repliesMap  = {};
+
         if (!data) {
-          list.innerHTML = '<p class="empty-text">No comments yet — be the first!</p>';
+          document.getElementById("commentCount").textContent = "";
+          renderPage(1);
           return;
         }
-        // Convert object to array and sort newest first
-        var items = Object.values(data).sort(function(a, b) {
-          return b.createdAt - a.createdAt;
+
+        Object.entries(data).forEach(function(entry) {
+          var id  = entry[0];
+          var obj = Object.assign({ _id: id }, entry[1]);
+          if (obj.replyTo) {
+            if (!repliesMap[obj.replyTo]) repliesMap[obj.replyTo] = [];
+            repliesMap[obj.replyTo].push(obj);
+          } else {
+            allTopLevel.push(obj);
+          }
         });
-        list.innerHTML = "";
-        items.forEach(function(d) {
-          var initial = (d.name || "?")[0].toUpperCase();
-          var time = d.createdAt
-            ? new Date(d.createdAt).toLocaleString("en-US", {
-                year:"numeric", month:"short", day:"numeric",
-                hour:"2-digit", minute:"2-digit"
-              })
-            : "";
-          var card = document.createElement("div");
-          card.className = "comment-card";
-          card.innerHTML =
-            '<div class="comment-header">' +
-              '<div class="avatar">' + esc(initial) + '</div>' +
-              '<div>' +
-                '<div class="comment-name">' + esc(d.name) + '</div>' +
-                '<div class="comment-time">' + time + '</div>' +
-              '</div>' +
-            '</div>' +
-            '<div class="comment-body">' + esc(d.content) + '</div>';
-          list.appendChild(card);
+
+        allTopLevel.sort(function(a, b) { return b.createdAt - a.createdAt; });
+        Object.values(repliesMap).forEach(function(arr) {
+          arr.sort(function(a, b) { return a.createdAt - b.createdAt; });
         });
+
+        var total = Object.keys(data).length;
+        document.getElementById("commentCount").textContent =
+          total === 1 ? "1 comment" : total + " comments";
+
+        renderPage(currentPage);
       })
       .catch(function(err) {
         document.getElementById("commentsList").innerHTML =
@@ -95,7 +156,172 @@
       });
   }
 
-  // ─── POST COMMENT ─────────────────────────────────────────────────────────
+  // ── Render one page of top-level comments + their replies ──────────────
+  function renderPage(page) {
+    var totalPages = Math.max(1, Math.ceil(allTopLevel.length / PER_PAGE));
+    page = Math.min(Math.max(1, page), totalPages);
+    currentPage = page;
+
+    var list = document.getElementById("commentsList");
+    list.innerHTML = "";
+
+    if (allTopLevel.length === 0) {
+      list.innerHTML = '<p class="empty-text">No comments yet — be the first!</p>';
+      document.getElementById("pagination").innerHTML = "";
+      return;
+    }
+
+    var start = (page - 1) * PER_PAGE;
+    var slice = allTopLevel.slice(start, start + PER_PAGE);
+
+    slice.forEach(function(d) {
+      list.appendChild(buildCard(d, false));
+      if (repliesMap[d._id]) {
+        var container = document.createElement("div");
+        container.className = "replies-container";
+        repliesMap[d._id].forEach(function(r) {
+          container.appendChild(buildCard(r, true));
+        });
+        list.appendChild(container);
+      }
+    });
+
+    renderPagination(page, totalPages);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  // ── Pagination UI ──────────────────────────────────────────────────────
+  function renderPagination(current, total) {
+    var el = document.getElementById("pagination");
+    el.innerHTML = "";
+    if (total <= 1) return;
+
+    function btn(label, page, isActive, isDisabled) {
+      var b = document.createElement("button");
+      b.className = "page-btn" + (isActive ? " active" : "");
+      b.textContent = label;
+      b.disabled = isDisabled;
+      if (!isActive && !isDisabled) {
+        b.addEventListener("click", function() { renderPage(page); });
+      }
+      return b;
+    }
+
+    // Prev
+    el.appendChild(btn("‹ Prev", current - 1, false, current === 1));
+
+    // Page numbers with ellipsis
+    var pages = [];
+    for (var i = 1; i <= total; i++) {
+      if (i === 1 || i === total || (i >= current - 1 && i <= current + 1)) {
+        pages.push(i);
+      } else if (pages[pages.length - 1] !== "…") {
+        pages.push("…");
+      }
+    }
+
+    pages.forEach(function(p) {
+      if (p === "…") {
+        var span = document.createElement("span");
+        span.className = "page-ellipsis";
+        span.textContent = "…";
+        el.appendChild(span);
+      } else {
+        el.appendChild(btn(p, p, p === current, false));
+      }
+    });
+
+    // Next
+    el.appendChild(btn("Next ›", current + 1, false, current === total));
+  }
+
+  // ── Build a comment card ───────────────────────────────────────────────
+  function buildCard(d, isReply) {
+    var card = document.createElement("div");
+    card.className = "comment-card" + (isReply ? " reply-card" : "");
+
+    var initial = (d.name || "?")[0].toUpperCase();
+    var time = d.createdAt
+      ? new Date(d.createdAt).toLocaleString("en-US", {
+          year:"numeric", month:"short", day:"numeric",
+          hour:"2-digit", minute:"2-digit"
+        })
+      : "";
+    var likes   = d.likes || 0;
+    var isLiked = !!likedSet[d._id];
+
+    card.innerHTML =
+      '<div class="comment-header">' +
+        '<div class="avatar' + (isReply ? ' small' : '') + '">' + esc(initial) + '</div>' +
+        '<div>' +
+          '<div class="comment-name">' + esc(d.name) + '</div>' +
+          '<div class="comment-time">' + time + '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="comment-body">' + esc(d.content) + '</div>' +
+      '<div class="comment-actions">' +
+        '<button class="like-btn' + (isLiked ? ' liked' : '') + '" id="like-' + d._id + '" data-id="' + d._id + '" data-likes="' + likes + '">' +
+          '<svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>' +
+          '<span id="likeCount-' + d._id + '">' + likes + '</span>' +
+        '</button>' +
+        (!isReply
+          ? '<button class="reply-btn" data-id="' + d._id + '" data-name="' + esc(d.name) + '">↩ Reply</button>'
+          : '') +
+      '</div>';
+
+    // Attach events after innerHTML
+    var likeBtn = card.querySelector(".like-btn");
+    if (likeBtn) {
+      likeBtn.addEventListener("click", function() {
+        toggleLike(this.dataset.id, parseInt(this.dataset.likes));
+      });
+    }
+    var replyBtn = card.querySelector(".reply-btn");
+    if (replyBtn) {
+      replyBtn.addEventListener("click", function() {
+        startReply(this.dataset.id, this.dataset.name);
+      });
+    }
+
+    return card;
+  }
+
+  // ── Like / unlike ──────────────────────────────────────────────────────
+  function toggleLike(id, currentLikes) {
+    var isLiked  = !!likedSet[id];
+    var newLikes = isLiked ? Math.max(0, currentLikes - 1) : currentLikes + 1;
+
+    var btn     = document.getElementById("like-" + id);
+    var countEl = document.getElementById("likeCount-" + id);
+    if (!btn) return;
+
+    if (isLiked) { delete likedSet[id]; btn.classList.remove("liked"); }
+    else         { likedSet[id] = true;  btn.classList.add("liked"); }
+    btn.dataset.likes = newLikes;
+    countEl.textContent = newLikes;
+    localStorage.setItem("likedComments", JSON.stringify(likedSet));
+
+    fetch(DB_URL + "/comments/" + id + ".json", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ likes: newLikes })
+    }).catch(function(err) { console.error("Like failed:", err); });
+  }
+
+  // ── Reply helpers ──────────────────────────────────────────────────────
+  function startReply(id, name) {
+    replyingTo = { id: id, name: name };
+    document.getElementById("replyBannerText").textContent = "Replying to " + name;
+    document.getElementById("replyBanner").classList.add("active");
+    document.getElementById("contentInput").focus();
+  }
+
+  function cancelReply() {
+    replyingTo = null;
+    document.getElementById("replyBanner").classList.remove("active");
+  }
+
+  // ── Post comment ───────────────────────────────────────────────────────
   document.getElementById("submitBtn").addEventListener("click", function() {
     var name    = document.getElementById("nameInput").value.trim();
     var content = document.getElementById("contentInput").value.trim();
@@ -104,27 +330,28 @@
     if (!name)    { showMsg("Please enter your name.", "error");    return; }
     if (!content) { showMsg("Please write a comment.", "error"); return; }
 
+    localStorage.setItem("commenterName", name);
     btn.disabled    = true;
     btn.textContent = "Posting…";
+
+    var payload = { name: name, content: content, likes: 0, createdAt: Date.now() };
+    if (replyingTo) {
+      payload.replyTo     = replyingTo.id;
+      payload.replyToName = replyingTo.name;
+    }
 
     fetch(DB_URL + "/comments.json", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name: name,
-        content: content,
-        createdAt: Date.now()
-      })
+      body: JSON.stringify(payload)
     })
-    .then(function(res) {
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      return res.json();
-    })
+    .then(function(r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
     .then(function() {
-      document.getElementById("nameInput").value    = "";
       document.getElementById("contentInput").value = "";
+      cancelReply();
       showMsg("Comment posted!", "success");
-      loadComments(); // refresh list
+      currentPage = 1;
+      loadComments();
     })
     .catch(function(err) {
       showMsg("Failed to post: " + err.message, "error");
@@ -136,7 +363,7 @@
     });
   });
 
-  // ─── HELPERS ──────────────────────────────────────────────────────────────
+  // ── Helpers ────────────────────────────────────────────────────────────
   function showMsg(text, type) {
     var el = document.getElementById("msg");
     el.textContent   = text;
@@ -151,7 +378,6 @@
       .replace(/>/g,"&gt;").replace(/"/g,"&quot;");
   }
 
-  // Load on page start
   loadComments();
 </script>
 </body>
