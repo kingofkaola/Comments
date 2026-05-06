@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Comments</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', sans-serif; background: #f5f5f5; padding: 2rem 1rem; color: #333; }
+    .comments-wrapper { max-width: 640px; margin: 0 auto; }
+    h2 { font-size: 1.4rem; font-weight: 600; margin-bottom: 1.5rem; color: #222; }
+    .comment-form { background: #fff; border: 1px solid #ddd; border-radius: 10px; padding: 1.2rem; margin-bottom: 1.5rem; }
+    .comment-form input, .comment-form textarea { width: 100%; border: 1px solid #ddd; border-radius: 6px; padding: 0.6rem 0.8rem; font-size: 0.95rem; font-family: inherit; color: #333; background: #fafafa; margin-bottom: 0.8rem; transition: border-color 0.2s; }
+    .comment-form input:focus, .comment-form textarea:focus { outline: none; border-color: #4a90e2; background: #fff; }
+    .comment-form textarea { resize: vertical; min-height: 90px; }
+    .submit-btn { width: 100%; padding: 0.65rem; background: #4a90e2; color: #fff; border: none; border-radius: 6px; font-size: 0.95rem; font-weight: 500; cursor: pointer; }
+    .submit-btn:hover { background: #357abd; }
+    .submit-btn:disabled { background: #aac8f0; cursor: not-allowed; }
+    .msg { font-size: 0.88rem; padding: 0.5rem 0.8rem; border-radius: 6px; margin-bottom: 0.8rem; display: none; }
+    .msg.success { background: #e6f4ea; color: #2d7a3a; border: 1px solid #b6dfc0; }
+    .msg.error   { background: #fdecea; color: #c0392b; border: 1px solid #f5b7b1; }
+    .comments-list { display: flex; flex-direction: column; gap: 0.9rem; }
+    .comment-card { background: #fff; border: 1px solid #ddd; border-radius: 10px; padding: 1rem 1.2rem; }
+    .comment-header { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.5rem; }
+    .avatar { width: 34px; height: 34px; border-radius: 50%; background: #4a90e2; color: #fff; font-size: 0.85rem; font-weight: 600; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .comment-name { font-size: 0.9rem; font-weight: 600; color: #222; }
+    .comment-time { font-size: 0.78rem; color: #999; }
+    .comment-body { font-size: 0.92rem; line-height: 1.6; color: #444; white-space: pre-wrap; word-break: break-word; }
+    .loading-text, .empty-text { text-align: center; color: #aaa; font-size: 0.9rem; padding: 1.5rem; }
+  </style>
+</head>
+<body>
+<div class="comments-wrapper">
+  <h2>💬 Comments</h2>
+  <div class="comment-form">
+    <div id="msg" class="msg"></div>
+    <input type="text" id="nameInput" placeholder="Your name (required)" maxlength="30">
+    <textarea id="contentInput" placeholder="Write a comment… (required)" maxlength="500"></textarea>
+    <button class="submit-btn" id="submitBtn">Post Comment</button>
+  </div>
+  <div class="comments-list" id="commentsList">
+    <p class="loading-text">Loading…</p>
+  </div>
+</div>
+
+<script>
+  // ─── CONFIG ───────────────────────────────────────────────────────────────
+  // Your Realtime Database REST base URL (no SDK needed)
+  var DB_URL = "https://gen-lang-client-0062073629-default-rtdb.asia-southeast1.firebasedatabase.app";
+
+  // ─── LOAD COMMENTS ────────────────────────────────────────────────────────
+  function loadComments() {
+    fetch(DB_URL + "/comments.json?orderBy=%22createdAt%22&limitToLast=50")
+      .then(function(res) {
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res.json();
+      })
+      .then(function(data) {
+        var list = document.getElementById("commentsList");
+        if (!data) {
+          list.innerHTML = '<p class="empty-text">No comments yet — be the first!</p>';
+          return;
+        }
+        // Convert object to array and sort newest first
+        var items = Object.values(data).sort(function(a, b) {
+          return b.createdAt - a.createdAt;
+        });
+        list.innerHTML = "";
+        items.forEach(function(d) {
+          var initial = (d.name || "?")[0].toUpperCase();
+          var time = d.createdAt
+            ? new Date(d.createdAt).toLocaleString("en-US", {
+                year:"numeric", month:"short", day:"numeric",
+                hour:"2-digit", minute:"2-digit"
+              })
+            : "";
+          var card = document.createElement("div");
+          card.className = "comment-card";
+          card.innerHTML =
+            '<div class="comment-header">' +
+              '<div class="avatar">' + esc(initial) + '</div>' +
+              '<div>' +
+                '<div class="comment-name">' + esc(d.name) + '</div>' +
+                '<div class="comment-time">' + time + '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="comment-body">' + esc(d.content) + '</div>';
+          list.appendChild(card);
+        });
+      })
+      .catch(function(err) {
+        document.getElementById("commentsList").innerHTML =
+          '<p class="loading-text">Failed to load comments. Please refresh.</p>';
+        console.error(err);
+      });
+  }
+
+  // ─── POST COMMENT ─────────────────────────────────────────────────────────
+  document.getElementById("submitBtn").addEventListener("click", function() {
+    var name    = document.getElementById("nameInput").value.trim();
+    var content = document.getElementById("contentInput").value.trim();
+    var btn     = document.getElementById("submitBtn");
+
+    if (!name)    { showMsg("Please enter your name.", "error");    return; }
+    if (!content) { showMsg("Please write a comment.", "error"); return; }
+
+    btn.disabled    = true;
+    btn.textContent = "Posting…";
+
+    fetch(DB_URL + "/comments.json", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: name,
+        content: content,
+        createdAt: Date.now()
+      })
+    })
+    .then(function(res) {
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res.json();
+    })
+    .then(function() {
+      document.getElementById("nameInput").value    = "";
+      document.getElementById("contentInput").value = "";
+      showMsg("Comment posted!", "success");
+      loadComments(); // refresh list
+    })
+    .catch(function(err) {
+      showMsg("Failed to post: " + err.message, "error");
+      console.error(err);
+    })
+    .finally(function() {
+      btn.disabled    = false;
+      btn.textContent = "Post Comment";
+    });
+  });
+
+  // ─── HELPERS ──────────────────────────────────────────────────────────────
+  function showMsg(text, type) {
+    var el = document.getElementById("msg");
+    el.textContent   = text;
+    el.className     = "msg " + type;
+    el.style.display = "block";
+    setTimeout(function() { el.style.display = "none"; }, 3500);
+  }
+
+  function esc(str) {
+    return String(str)
+      .replace(/&/g,"&amp;").replace(/</g,"&lt;")
+      .replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  }
+
+  // Load on page start
+  loadComments();
+</script>
+</body>
+</html>
